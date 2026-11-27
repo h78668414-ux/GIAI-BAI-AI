@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GIAI-BAI-AI</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+
+<header class="header">
+    <h1>📚 GIAI-BAI-AI</h1>
+    <p>Trợ lý giải bài tập từ lớp 1 đến lớp 12</p>
+</header>
+
+
+<main class="container">
+
+
+<section class="card">
+<h2>Xin chào! 👋</h2>
+<p>Nhập bài tập hoặc gửi ảnh, AI sẽ giúp bạn giải từng bước.</p>
+</section>
+
+<section class="card">
+<h2>📝 Nhập bài tập</h2>
+
+<textarea
+            id="question"
+            placeholder="Nhập câu hỏi hoặc đề bài..."
+            rows="5"
+        ></textarea>
+
+<div class="upload-area">
+<label for="imageInput" class="upload-btn">
+📷 Chọn ảnh bài tập
+</label>
+
+<input
+                type="file"
+                id="imageInput"
+                accept="image/*"
+                hidden
+            >
+
+<div id="imagePreview"></div>
+</div>
+
+<button id="solveBtn">✨ Giải bài ngay</button>
+
+<p class="hint">
+Enter để gửi · Shift + Enter để xuống dòng
+</p>
+</section>
+
+<section class="card" id="resultSection" hidden>
+<h2>📖 Lời giải</h2>
+<div id="answer" class="answer-text"></div>
+<button id="copyBtn" class="copy-btn">
+📋 Sao chép lời giải
+</button>
+</section>
+
+</main>
+
+
+<footer>
+    GIAI-BAI-AI © 2026
+</footer>
+
+
+<script>
+const questionInput = document.getElementById("question");
+const solveBtn = document.getElementById("solveBtn");
+const answerBox = document.getElementById("answer");
+const resultSection = document.getElementById("resultSection");
+const imageInput = document.getElementById("imageInput");
+const imagePreview = document.getElementById("imagePreview");
+const copyBtn = document.getElementById("copyBtn");
+
+let selectedImage = null;
+
+// Chọn ảnh và xem trước
+imageInput.addEventListener("change", function() {
+    const file = this.files[0];
+
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+        alert("Vui lòng chọn tệp hình ảnh!");
+        this.value = "";
+        return;
+    }
+
+    if (file.size > 8 * 1024 * 1024) {
+        alert("Ảnh quá lớn! Vui lòng chọn ảnh dưới 8MB.");
+        this.value = "";
+        return;
+    }
+
+    selectedImage = file;
+    imagePreview.replaceChildren();
+
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+    img.alt = "Ảnh bài tập";
+    img.style.maxWidth = "100%";
+    img.style.maxHeight = "250px";
+    img.style.display = "block";
+    img.style.marginTop = "12px";
+
+    imagePreview.appendChild(img);
+
+    const removeBtn = document.createElement("button");
+    removeBtn.type = "button";
+    removeBtn.textContent = "❌ Xóa ảnh";
+
+    removeBtn.addEventListener("click", function() {
+        URL.revokeObjectURL(img.src);
+        selectedImage = null;
+        imageInput.value = "";
+        imagePreview.replaceChildren();
+    });
+
+    imagePreview.appendChild(removeBtn);
+});
+
+// Chuyển ảnh thành dữ liệu để gửi lên máy chủ
+function readImage(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(
+            new Error("Không đọc được ảnh!")
+        );
+
+        reader.readAsDataURL(file);
+    });
+}
+
+// Làm sạch một số ký hiệu LaTeX
+function cleanAnswer(text) {
+    return text
+        .replace(/\$\$/g, "")
+        .replace(/\$/g, "")
+        .replace(/\\begin\{array\}\{[^}]*\}/g, "")
+        .replace(/\\end\{array\}/g, "")
+        .replace(/\\hline/g, "----------------")
+        .replace(/\\phantom\{[^}]*\}/g, " ")
+        .replace(/\\quad/g, " ")
+        .replace(/\\mathbf\{([^}]*)\}/g, "$1")
+        .replace(/\\text\{([^}]*)\}/g, "$1")
+        .replace(/\\times/g, "×")
+        .replace(/\\div/g, "÷")
+        .trim();
+}
+
+// Gửi bài tập
+async function solveQuestion() {
+    const question = questionInput.value.trim();
+
+    if (!question && !selectedImage) {
+        alert("Hãy nhập đề bài hoặc chọn ảnh nhé!");
+        return;
+    }
+
+    solveBtn.disabled = true;
+    solveBtn.textContent = "⏳ AI đang đọc và giải bài...";
+
+    resultSection.hidden = false;
+    answerBox.textContent = "Đang xử lý bài tập...";
+
+    try {
+        let imageData = null;
+
+        if (selectedImage) {
+            imageData = await readImage(selectedImage);
+        }
+
+        const response = await fetch("/api/solve", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                question: question,
+                image: imageData
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Không thể giải bài.");
+        }
+
+        answerBox.textContent = cleanAnswer(data.message);
+
+    } catch (error) {
+        answerBox.textContent =
+            "Có lỗi xảy ra: " + error.message;
+    } finally {
+        solveBtn.disabled = false;
+        solveBtn.textContent = "✨ Giải bài ngay";
+    }
+}
+
+solveBtn.addEventListener("click", solveQuestion);
+
+// Enter để gửi bài
+questionInput.addEventListener("keydown", function(event) {
+    if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+
+        if (!solveBtn.disabled) {
+            solveQuestion();
+        }
+    }
+});
+
+// Sao chép lời giải
+copyBtn.addEventListener("click", async function() {
+    try {
+        await navigator.clipboard.writeText(answerBox.textContent);
+        copyBtn.textContent = "✅ Đã sao chép!";
+    } catch (error) {
+        alert("Không thể sao chép tự động.");
+    }
+});
+</script>
+
+
+</body>
+</html>
+</CodeBlock>

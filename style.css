@@ -1,0 +1,112 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f1f5fb;
+    color: #1e293b;
+}
+
+.header {
+    background: #2563eb;
+    color: white;
+    text-align: center;
+    padding: 25px 15px;
+}
+
+.container {
+    width: 92%;
+    max-width: 850px;
+    margin: 30px auto;
+}
+
+.card {
+    background: white;
+    padding: 24px;
+    border-radius: 15px;
+    margin-bottom: 22px;
+    box-shadow: 0 3px 15px #0000000d;
+    min-width: 0;
+}
+
+textarea {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 16px;
+    resize: vertical;
+    font-family: Arial, sans-serif;
+}
+
+button, .upload-btn {
+    display: inline-block;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 12px;
+}
+
+button:disabled {
+    opacity: 0.6;
+}
+
+.upload-btn {
+    background: #e8efff;
+    color: #1d4ed8;
+}
+
+#imagePreview {
+    margin-top: 12px;
+}
+
+#imagePreview img {
+    display: block;
+    border-radius: 10px;
+}
+
+.hint {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.answer-text {
+    width: 100%;
+    min-width: 0;
+    padding: 20px;
+    background: #f8fafc;
+    border: 1px solid #dbe3ef;
+    border-radius: 12px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    overflow-x: auto;
+}
+
+.copy-btn {
+    background: #16a34a;
+}
+
+footer {
+    text-align: center;
+    padding: 20px;
+    color: #64748b;
+}
+
+@media (max-width: 600px) {
+    .container {
+        width: 94%;
+        margin: 18px auto;
+    }
+
+    .card {
+        padding: 16px;
+    }
+}
