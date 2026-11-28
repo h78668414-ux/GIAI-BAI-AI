@@ -5,7 +5,12 @@ const { GoogleGenAI } = require("@google/genai");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const MODEL = "gemini-3.8-flash";
+
+// Model chính và model dự phòng
+const MODELS = [
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite"
+];
 
 const ai = new GoogleGenAI({
     apiKey: process.env.GEMINI_API_KEY
@@ -16,19 +21,100 @@ app.use(express.json({ limit: "15mb" }));
 app.use(express.static(__dirname));
 
 // ==============================
-// GỌI GEMINI CÓ GIỚI HẠN THỜI GIAN
+// GỌI GEMINI + TỰ ĐỘNG ĐỔI MODEL
 // ==============================
-async function callGemini(request) {
-    const timeout = new Promise((_, reject) => {
-        setTimeout(() => {
-            reject(new Error("AI phản hồi quá thời gian chờ."));
-        }, 30000);
-    });
+function sleep(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
 
-    return Promise.race([
-        ai.models.generateContent(request),
-        timeout
-    ]);
+async function callWithTimeout(request, model) {
+    let timer;
+
+    try {
+        return await Promise.race([
+            ai.models.generateContent({
+                ...request,
+                model
+            }),
+            new Promise((_, reject) => {
+                timer = setTimeout(() => {
+                    reject(new Error("AI phản hồi quá thời gian chờ."));
+                }, 20000);
+            })
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+async function callGemini(request) {
+    let lastError;
+
+    for (let i = 0; i < MODELS.length; i++) {
+        const model = MODELS[i];
+
+        // Model chính được thử lại 1 lần.
+        // Model dự phòng chỉ thử 1 lần.
+        const attempts = i === 0 ? 2 : 1;
+
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+            try {
+                console.log(`Đang gọi model: ${model}`);
+
+                const response = await callWithTimeout(
+                    request,
+                    model
+                );
+
+                console.log(`Model ${model} phản hồi thành công!`);
+                return response;
+
+            } catch (error) {
+                lastError = error;
+
+                const errorText = JSON.stringify({
+                    message: error.message,
+                    status: error.status,
+                    code: error.code
+                }).toLowerCase();
+
+                const temporaryError =
+                    error.status === 503 ||
+                    error.status === 429 ||
+                    error.status === 500 ||
+                    error.status === 502 ||
+                    error.status === 504 ||
+                    error.code === 503 ||
+                    error.code === 429 ||
+                    error.message?.includes("quá thời gian") ||
+                    errorText.includes("unavailable") ||
+                    errorText.includes("high demand") ||
+                    errorText.includes("overloaded");
+
+                console.error(
+                    `Model ${model} lỗi lần ${attempt}:`,
+                    error.message
+                );
+
+                if (!temporaryError) {
+                    throw error;
+                }
+
+                if (attempt < attempts) {
+                    console.log("Đang thử lại sau 1.5 giây...");
+                    await sleep(1500);
+                }
+            }
+        }
+
+        if (i < MODELS.length - 1) {
+            console.log(
+                `Đang chuyển sang model dự phòng: ${MODELS[i + 1]}`
+            );
+        }
+    }
+
+    throw lastError;
 }
 
 // ==============================
@@ -97,7 +183,6 @@ ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
         }
 
         const response = await callGemini({
-            model: MODEL,
             contents: [{
                 role: "user",
                 parts
@@ -115,7 +200,7 @@ ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
 
         res.status(500).json({
             status: "error",
-            message: "AI đang bận hoặc phản hồi quá lâu. Hãy thử lại nhé!"
+            message: "AI đang bận hoặc quá tải. Bạn thử lại sau nhé!"
         });
     }
 });
@@ -126,6 +211,7 @@ ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
 app.post("/api/chat", async (req, res) => {
     try {
         const message = (req.body.message || "").trim();
+
         const history = Array.isArray(req.body.history)
             ? req.body.history
             : [];
@@ -158,7 +244,6 @@ app.post("/api/chat", async (req, res) => {
         });
 
         const response = await callGemini({
-            model: MODEL,
             contents: validHistory,
             config: {
                 systemInstruction: `
