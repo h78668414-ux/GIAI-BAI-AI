@@ -35,7 +35,7 @@ async function callWithTimeout(request, model) {
             new Promise((_, reject) => {
                 timer = setTimeout(() => {
                     reject(new Error("AI phản hồi quá thời gian chờ."));
-                }, 20000);
+                }, 25000);
             })
         ]);
     } finally {
@@ -115,6 +115,18 @@ app.get("/api/health", (req, res) => {
     });
 });
 
+// KIỂM TRA CÓ YÊU CẦU VẼ HÌNH KHÔNG
+function needsDiagram(question) {
+    return /vẽ|hình minh họa|minh hoạ|đồ thị|biểu diễn hình|sơ đồ/i.test(question);
+}
+
+// LẤY NỘI DUNG TRẢ LỜI
+function getText(response) {
+    return typeof response.text === "string"
+        ? response.text
+        : "";
+}
+
 // GIẢI BÀI TẬP
 app.post("/api/solve", async (req, res) => {
     try {
@@ -130,48 +142,7 @@ app.post("/api/solve", async (req, res) => {
 
         const parts = [{
             text: `
-Bạn là GIAI-BAI-AI, trợ lý học tập cho học sinh lớp 1 đến lớp 12.
-
-Hãy giải bài bằng tiếng Việt, chính xác và dễ hiểu.
-
-QUY TẮC GIẢI BÀI:
-- Đọc kỹ đề bài và ảnh nếu có.
-- Giải từng bước ngắn gọn.
-- Ghi đáp án cuối cùng.
-- Không dùng LaTeX.
-- Trình bày phép tính dễ nhìn.
-- Không tự bịa dữ liệu nếu ảnh không rõ.
-- Nếu thiếu dữ kiện, hãy hỏi lại.
-
-QUY TẮC VẼ HÌNH TOÁN HỌC:
-- Tự xác định bài có cần hình minh họa hay không.
-- Với hình học, hãy vẽ hình phù hợp: tam giác, đường tròn,
-  góc, đường cao, đường trung tuyến, đoạn thẳng...
-- Với bài đồ thị, hãy vẽ hệ trục tọa độ và đồ thị phù hợp.
-- Ghi rõ tên điểm, tên cạnh, góc và các ký hiệu cần thiết.
-- Hình phải đúng với dữ kiện đề bài.
-- Không vẽ nếu bài không cần hình.
-
-ĐỊNH DẠNG HÌNH:
-Nếu cần hình, hãy đặt mã SVG trong một khối code riêng
-có nhãn svg, ví dụ:
-
-\`\`\`svg
-<svg viewBox="0 0 400 280" xmlns="http://www.w3.org/2000/svg">
-  <!-- Hình minh họa -->
-</svg>
-\`\`\`
-
-YÊU CẦU SVG:
-- Chỉ sử dụng SVG cơ bản: line, circle, rect, path,
-  polygon, polyline, text và g.
-- Có viewBox rõ ràng.
-- Không dùng JavaScript, không dùng thẻ script.
-- Không dùng foreignObject, iframe hoặc nội dung bên ngoài.
-- Hình phải có kích thước và nhãn dễ đọc.
-- Không đặt mã SVG bên ngoài khối code svg.
-
-Đề bài:
+ĐỀ BÀI:
 ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
 `
         }];
@@ -196,16 +167,125 @@ ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
             });
         }
 
+        const solveInstruction = `
+Bạn là GIAI-BAI-AI, trợ lý học tập dành cho học sinh lớp 1 đến lớp 12.
+
+NHIỆM VỤ:
+- Giải bài chính xác bằng tiếng Việt.
+- Trình bày từng bước ngắn gọn, dễ hiểu.
+- Ghi đáp án cuối cùng rõ ràng.
+- Không tự bịa dữ kiện.
+- Nếu ảnh không rõ hoặc thiếu dữ kiện, hãy nói rõ.
+- Dùng LaTeX cho công thức toán học, ví dụ: $BC = 5$ cm.
+- Không viết công thức trong khối code.
+
+QUY TẮC VẼ HÌNH:
+1. Đọc kỹ xem đề bài có yêu cầu vẽ hình hay không.
+2. Nếu đề yêu cầu vẽ hình, BẮT BUỘC phải tạo hình minh họa bằng SVG.
+3. Không được trả lời rằng bạn không thể vẽ hình.
+4. Không được chỉ mô tả cách vẽ bằng lời thay cho hình SVG.
+5. Hình phải đúng dữ kiện, có tên điểm, cạnh, góc và ký hiệu cần thiết.
+6. Với hình học, vẽ hình rõ ràng, cân đối, dễ nhìn.
+7. Với đồ thị, cần có trục tọa độ, điểm và đường biểu diễn phù hợp.
+8. Nếu đề không yêu cầu hình và không cần hình thì không cần tạo SVG.
+
+ĐỊNH DẠNG BẮT BUỘC KHI CẦN VẼ:
+Đặt mã SVG trong một khối code riêng như sau:
+
+\`\`\`svg
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 300">
+  <line x1="80" y1="220" x2="80" y2="70" stroke="black" stroke-width="2"/>
+  <line x1="80" y1="220" x2="280" y2="220" stroke="black" stroke-width="2"/>
+  <line x1="80" y1="70" x2="280" y2="220" stroke="black" stroke-width="2"/>
+  <text x="65" y="235" font-size="16">A</text>
+  <text x="65" y="60" font-size="16">B</text>
+  <text x="290" y="230" font-size="16">C</text>
+</svg>
+\`\`\`
+
+QUY TẮC SVG:
+- Phải có thẻ mở <svg> và thẻ đóng </svg>.
+- Phải có xmlns và viewBox.
+- Chỉ sử dụng các thẻ SVG cơ bản: line, circle, rect, path, polygon, polyline, text, g.
+- Không dùng JavaScript, script, iframe hoặc foreignObject.
+- Không dùng hình ảnh bên ngoài.
+- Ghi nhãn bằng chữ rõ ràng, không để chữ bị chồng lên nhau.
+- Không đặt SVG bên ngoài khối code có nhãn svg.
+- Không giải thích rằng mình không thể vẽ.
+
+CÁCH TRÌNH BÀY:
+- Phần 1: Phân tích đề bài.
+- Phần 2: Lời giải từng bước.
+- Phần 3: Hình minh họa SVG nếu được yêu cầu.
+- Phần 4: Đáp án.
+`;
+
         const response = await callGemini({
             contents: [{
                 role: "user",
                 parts
-            }]
+            }],
+            config: {
+                systemInstruction: solveInstruction
+            }
         });
+
+        let answer = getText(response);
+
+        // NẾU ĐỀ YÊU CẦU VẼ NHƯNG AI CHƯA TẠO SVG
+        if (
+            needsDiagram(question) &&
+            !/```svg[\s\S]*?<\/svg>\s*```/i.test(answer)
+        ) {
+            console.log("AI chưa tạo SVG, đang yêu cầu vẽ bổ sung...");
+
+            try {
+                const retryResponse = await callGemini({
+                    contents: [{
+                        role: "user",
+                        parts: [{
+                            text: `
+Đề bài ban đầu:
+${question}
+
+Lời giải AI đã tạo:
+${answer}
+
+YÊU CẦU:
+Hãy tạo hình minh họa SVG đúng với đề bài trên.
+Chỉ trả về một khối code có nhãn svg.
+Không được nói rằng bạn không thể vẽ.
+Đảm bảo SVG có thẻ mở <svg> và thẻ đóng </svg>.
+`
+                        }]
+                    }],
+                    config: {
+                        systemInstruction: `
+Bạn là công cụ tạo hình minh họa toán học.
+Nhiệm vụ duy nhất là tạo SVG chính xác theo đề bài.
+Bắt buộc trả về mã trong khối \`\`\`svg.
+Không giải thích bằng lời.
+Không từ chối vẽ hình.
+`
+                    }
+                });
+
+                const extraSvg = getText(retryResponse);
+
+                if (/```svg[\s\S]*?<\/svg>\s*```/i.test(extraSvg)) {
+                    answer += "\n\nHình minh họa:\n\n" + extraSvg;
+                } else {
+                    console.log("AI vẫn chưa tạo được SVG hợp lệ.");
+                }
+
+            } catch (retryError) {
+                console.error("Lỗi tạo SVG bổ sung:", retryError.message);
+            }
+        }
 
         res.json({
             status: "success",
-            message: response.text || "AI chưa tạo được câu trả lời.",
+            message: answer || "AI chưa tạo được câu trả lời.",
             question
         });
 
@@ -276,7 +356,7 @@ Không tự nhận mình là con người.
 
         res.json({
             status: "success",
-            message: response.text || "AI chưa trả lời được."
+            message: getText(response) || "AI chưa trả lời được."
         });
 
     } catch (error) {
@@ -289,7 +369,7 @@ Không tự nhận mình là con người.
     }
 });
 
-// KHỞI ĐỘNG
+// KHỞI ĐỘNG SERVER
 app.listen(PORT, () => {
     console.log(
         `GIAI-BAI-AI đang chạy tại http://localhost:${PORT}`
