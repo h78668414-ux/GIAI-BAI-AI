@@ -1,183 +1,766 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GIAI-BAI-AI</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIAI-BAI-AI</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+:root {
+    --bg: #0b1020;
+    --panel: #131b2e;
+    --panel2: #1a2540;
+    --text: #edf2ff;
+    --muted: #94a3b8;
+    --primary: #7c5cff;
+    --primary2: #4e8cff;
+    --border: rgba(255,255,255,.09);
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+}
+
+button {
+    border: none;
+    cursor: pointer;
+    font-size: 14px;
+    transition: .2s;
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.app {
+    max-width: 1100px;
+    height: 100vh;
+    margin: auto;
+    display: flex;
+    flex-direction: column;
+    padding: 16px;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 5px;
+    border-bottom: 1px solid var(--border);
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.logo-icon {
+    width: 45px;
+    height: 45px;
+    display: grid;
+    place-items: center;
+    border-radius: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    font-size: 22px;
+}
+
+.logo h1 {
+    font-size: 19px;
+}
+
+.logo p {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 4px;
+}
+
+.header-actions button {
+    background: var(--panel2);
+    color: var(--text);
+    padding: 10px 13px;
+    border-radius: 10px;
+}
+
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 25px 8px;
+    scroll-behavior: smooth;
+}
+
+.welcome {
+    text-align: center;
+    padding: 35px 15px;
+}
+
+.welcome-icon {
+    font-size: 48px;
+    margin-bottom: 15px;
+}
+
+.welcome h2 {
+    font-size: 26px;
+    margin-bottom: 10px;
+}
+
+.welcome p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.message {
+    display: flex;
+    gap: 10px;
+    margin: 20px 0;
+    align-items: flex-start;
+}
+
+.message.user {
+    justify-content: flex-end;
+}
+
+.avatar {
+    width: 35px;
+    height: 35px;
+    min-width: 35px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: var(--panel2);
+}
+
+.message.user .avatar {
+    order: 2;
+    background: #334b82;
+}
+
+.bubble {
+    max-width: min(78%, 720px);
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    line-height: 1.65;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.message.user .bubble {
+    background: linear-gradient(135deg, #5542b5, #375fbd);
+    border: none;
+}
+
+.bubble img {
+    max-width: 100%;
+    max-height: 350px;
+    border-radius: 12px;
+    display: block;
+    margin-bottom: 10px;
+}
+
+.bubble pre {
+    white-space: pre-wrap;
+    font-family: inherit;
+}
+
+.bubble-actions {
+    margin-top: 10px;
+}
+
+.bubble-actions button {
+    background: transparent;
+    color: #b9c8ff;
+    padding: 5px 8px;
+    border-radius: 7px;
+}
+
+.bubble-actions button:hover {
+    background: rgba(255,255,255,.08);
+}
+
+.typing {
+    color: var(--muted);
+    font-size: 14px;
+    padding: 10px 5px;
+}
+
+.composer-wrap {
+    border: 1px solid var(--border);
+    background: var(--panel);
+    border-radius: 20px;
+    padding: 12px;
+    margin-bottom: 8px;
+}
+
+.preview {
+    display: none;
+    margin: 5px 0 12px;
+    position: relative;
+    width: fit-content;
+}
+
+.preview img {
+    max-width: 150px;
+    max-height: 130px;
+    border-radius: 12px;
+    object-fit: cover;
+}
+
+.remove-preview {
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    background: #ef4444;
+    color: white;
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+}
+
+#messageInput {
+    width: 100%;
+    min-height: 55px;
+    max-height: 160px;
+    resize: vertical;
+    border: none;
+    outline: none;
+    color: var(--text);
+    background: transparent;
+    font: inherit;
+    padding: 8px;
+    line-height: 1.5;
+}
+
+#messageInput::placeholder {
+    color: #8190aa;
+}
+
+.toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+}
+
+.tools, .send-tools {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+}
+
+.tool-btn {
+    background: var(--panel2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+
+.tool-btn:hover {
+    filter: brightness(1.2);
+}
+
+.solve-btn {
+    background: linear-gradient(135deg, #7c5cff, #4e8cff);
+    color: white;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.send-btn {
+    background: #e8edff;
+    color: #18223b;
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-weight: bold;
+}
+
+.footer-hint {
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+    padding: 8px;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.75);
+    z-index: 10;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 15px;
+}
+
+.modal.open {
+    display: flex;
+}
+
+.camera-box {
+    width: min(600px, 100%);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 15px;
+    border-radius: 18px;
+}
+
+.camera-box h3 {
+    margin-bottom: 12px;
+}
+
+#cameraVideo {
+    width: 100%;
+    background: black;
+    border-radius: 12px;
+    max-height: 65vh;
+}
+
+.camera-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.camera-actions button {
+    flex: 1;
+    padding: 12px;
+    border-radius: 10px;
+}
+
+.camera-status {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+    .app {
+        padding: 8px;
+    }
+
+    .header {
+        padding: 10px 3px;
+    }
+
+    .logo h1 {
+        font-size: 16px;
+    }
+
+    .logo p {
+        font-size: 11px;
+    }
+
+    .chat {
+        padding: 15px 3px;
+    }
+
+    .bubble {
+        max-width: 88%;
+        padding: 12px;
+    }
+
+    .welcome h2 {
+        font-size: 22px;
+    }
+
+    .tool-btn, .solve-btn, .send-btn {
+        padding: 10px;
+        font-size: 12px;
+    }
+}
+</style>
 </head>
+
 <body>
 
+<div class="app">
 
-<header class="header">
-    <h1>📚 GIAI-BAI-AI</h1>
-    <p>Trợ lý giải bài tập từ lớp 1 đến lớp 12</p>
-</header>
+    <header class="header">
+        <div class="logo">
+            <div class="logo-icon">🤖</div>
+            <div>
+                <h1>GIAI-BAI-AI</h1>
+                <p>Giải bài tập · Chat AI · Trợ lý của bạn</p>
+            </div>
+        </div>
 
+        <div class="header-actions">
+            <button id="newChatBtn">＋ Chat mới</button>
+        </div>
+    </header>
 
-<main class="container">
+    <main class="chat" id="chat">
 
+        <div class="welcome" id="welcome">
+            <div class="welcome-icon">✨</div>
+            <h2>Xin chào! Mình có thể giúp gì?</h2>
+            <p>Giải bài tập, gửi ảnh, chụp đề hoặc trò chuyện về bất cứ điều gì.</p>
+        </div>
 
-<section class="card">
-<h2>Xin chào! 👋</h2>
-<p>Nhập bài tập hoặc gửi ảnh, AI sẽ giúp bạn giải từng bước.</p>
-</section>
+    </main>
 
-<section class="card">
-<h2>📝 Nhập bài tập</h2>
+    <section class="composer-wrap">
 
-<textarea
-            id="question"
-            placeholder="Nhập câu hỏi hoặc đề bài..."
-            rows="5"
+        <div class="preview" id="preview">
+            <img id="previewImg" alt="Ảnh đã chọn">
+            <button class="remove-preview" id="removeImageBtn">×</button>
+        </div>
+
+        <textarea
+            id="messageInput"
+            placeholder="Nhắn tin hoặc nhập đề bài..."
+            rows="2"
         ></textarea>
 
-<div class="upload-area">
-<label for="imageInput" class="upload-btn">
-📷 Chọn ảnh bài tập
-</label>
+        <div class="toolbar">
 
-<input
-                type="file"
-                id="imageInput"
-                accept="image/*"
-                hidden
-            >
+            <div class="tools">
 
-<div id="imagePreview"></div>
+                <button class="tool-btn" id="imageBtn">
+                    🖼️ Ảnh
+                </button>
+
+                <button class="tool-btn" id="cameraBtn">
+                    📷 Camera
+                </button>
+
+                <button class="solve-btn" id="solveBtn">
+                    ✨ Giải bài
+                </button>
+
+                <input
+                    type="file"
+                    id="imageInput"
+                    accept="image/*"
+                    hidden
+                >
+
+            </div>
+
+            <div class="send-tools">
+                <button class="send-btn" id="sendBtn">
+                    Gửi ➤
+                </button>
+            </div>
+
+        </div>
+    </section>
+
+    <div class="footer-hint">
+        Enter để gửi · Shift + Enter để xuống dòng
+    </div>
+
 </div>
 
-<button id="solveBtn">✨ Giải bài ngay</button>
+<!-- CAMERA -->
+<div class="modal" id="cameraModal">
+    <div class="camera-box">
+        <h3>📷 Chụp ảnh bài tập</h3>
 
-<p class="hint">
-Enter để gửi · Shift + Enter để xuống dòng
-</p>
-</section>
+        <video id="cameraVideo" autoplay playsinline></video>
 
-<section class="card" id="resultSection" hidden>
-<h2>📖 Lời giải</h2>
-<div id="answer" class="answer-text"></div>
-<button id="copyBtn" class="copy-btn">
-📋 Sao chép lời giải
-</button>
-</section>
+        <p class="camera-status" id="cameraStatus">
+            Cho phép trình duyệt truy cập camera nếu được hỏi.
+        </p>
 
-</main>
+        <div class="camera-actions">
+            <button class="solve-btn" id="captureBtn">
+                📸 Chụp ảnh
+            </button>
 
-
-<footer>
-    GIAI-BAI-AI © 2026
-</footer>
-
+            <button class="tool-btn" id="closeCameraBtn">
+                Đóng
+            </button>
+        </div>
+    </div>
+</div>
 
 <script>
-const questionInput = document.getElementById("question");
+const chat = document.getElementById("chat");
+const welcome = document.getElementById("welcome");
+const messageInput = document.getElementById("messageInput");
+
+const sendBtn = document.getElementById("sendBtn");
 const solveBtn = document.getElementById("solveBtn");
-const answerBox = document.getElementById("answer");
-const resultSection = document.getElementById("resultSection");
+
 const imageInput = document.getElementById("imageInput");
-const imagePreview = document.getElementById("imagePreview");
-const copyBtn = document.getElementById("copyBtn");
+const imageBtn = document.getElementById("imageBtn");
+
+const preview = document.getElementById("preview");
+const previewImg = document.getElementById("previewImg");
+const removeImageBtn = document.getElementById("removeImageBtn");
+
+const cameraBtn = document.getElementById("cameraBtn");
+const cameraModal = document.getElementById("cameraModal");
+const cameraVideo = document.getElementById("cameraVideo");
+const captureBtn = document.getElementById("captureBtn");
+const closeCameraBtn = document.getElementById("closeCameraBtn");
+const cameraStatus = document.getElementById("cameraStatus");
+
+const newChatBtn = document.getElementById("newChatBtn");
 
 let selectedImage = null;
+let cameraStream = null;
+let chatHistory = [];
+let busy = false;
 
-// Chọn ảnh và xem trước
-imageInput.addEventListener("change", function() {
-    const file = this.files[0];
+// ======================
+// CHỌN ẢNH
+// ======================
+imageBtn.addEventListener("click", () => imageInput.click());
 
+imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
     if (!file) return;
 
+    setImage(file);
+});
+
+function setImage(file) {
     if (!file.type.startsWith("image/")) {
         alert("Vui lòng chọn tệp hình ảnh!");
-        this.value = "";
         return;
     }
 
     if (file.size > 8 * 1024 * 1024) {
-        alert("Ảnh quá lớn! Vui lòng chọn ảnh dưới 8MB.");
-        this.value = "";
+        alert("Ảnh quá lớn! Hãy chọn ảnh dưới 8MB.");
         return;
     }
 
     selectedImage = file;
-    imagePreview.replaceChildren();
 
-    const img = document.createElement("img");
-    img.src = URL.createObjectURL(file);
-    img.alt = "Ảnh bài tập";
-    img.style.maxWidth = "100%";
-    img.style.maxHeight = "250px";
-    img.style.display = "block";
-    img.style.marginTop = "12px";
+    previewImg.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+}
 
-    imagePreview.appendChild(img);
+function removeImage() {
+    if (previewImg.src.startsWith("blob:")) {
+        URL.revokeObjectURL(previewImg.src);
+    }
 
-    const removeBtn = document.createElement("button");
-    removeBtn.type = "button";
-    removeBtn.textContent = "❌ Xóa ảnh";
+    selectedImage = null;
+    imageInput.value = "";
+    previewImg.src = "";
+    preview.style.display = "none";
+}
 
-    removeBtn.addEventListener("click", function() {
-        URL.revokeObjectURL(img.src);
-        selectedImage = null;
-        imageInput.value = "";
-        imagePreview.replaceChildren();
-    });
+removeImageBtn.addEventListener("click", removeImage);
 
-    imagePreview.appendChild(removeBtn);
-});
-
-// Chuyển ảnh thành dữ liệu để gửi lên máy chủ
+// ======================
+// ĐỌC ẢNH
+// ======================
 function readImage(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
 
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(
-            new Error("Không đọc được ảnh!")
-        );
+        reader.onerror = () => reject(new Error("Không đọc được ảnh!"));
 
         reader.readAsDataURL(file);
     });
 }
 
-// Làm sạch một số ký hiệu LaTeX
-function cleanAnswer(text) {
-    return text
-        .replace(/\$\$/g, "")
-        .replace(/\$/g, "")
-        .replace(/\\begin\{array\}\{[^}]*\}/g, "")
-        .replace(/\\end\{array\}/g, "")
-        .replace(/\\hline/g, "----------------")
-        .replace(/\\phantom\{[^}]*\}/g, " ")
-        .replace(/\\quad/g, " ")
-        .replace(/\\mathbf\{([^}]*)\}/g, "$1")
-        .replace(/\\text\{([^}]*)\}/g, "$1")
-        .replace(/\\times/g, "×")
-        .replace(/\\div/g, "÷")
-        .trim();
+// ======================
+// THÊM TIN NHẮN
+// ======================
+function addMessage(role, text, imageData = null) {
+    if (welcome) welcome.style.display = "none";
+
+    const row = document.createElement("div");
+    row.className = "message " + (role === "user" ? "user" : "ai");
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar";
+    avatar.textContent = role === "user" ? "👤" : "🤖";
+
+    const bubble = document.createElement("div");
+    bubble.className = "bubble";
+
+    if (imageData) {
+        const img = document.createElement("img");
+        img.src = imageData;
+        img.alt = "Ảnh gửi lên";
+        bubble.appendChild(img);
+    }
+
+    if (text) {
+        const textNode = document.createElement("div");
+        textNode.textContent = text;
+        bubble.appendChild(textNode);
+    }
+
+    row.appendChild(avatar);
+    row.appendChild(bubble);
+
+    chat.appendChild(row);
+    chat.scrollTop = chat.scrollHeight;
+
+    return bubble;
 }
 
-// Gửi bài tập
-async function solveQuestion() {
-    const question = questionInput.value.trim();
+// ======================
+// TẠO NÚT SAO CHÉP
+// ======================
+function addCopyButton(bubble, text) {
+    const actions = document.createElement("div");
+    actions.className = "bubble-actions";
+
+    const button = document.createElement("button");
+    button.textContent = "📋 Sao chép";
+
+    button.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(text);
+            button.textContent = "✅ Đã sao chép";
+        } catch {
+            button.textContent = "Không sao chép được";
+        }
+    });
+
+    actions.appendChild(button);
+    bubble.appendChild(actions);
+}
+
+// ======================
+// HIỂN THỊ ĐANG TẠO CÂU TRẢ LỜI
+// ======================
+function showTyping() {
+    const el = document.createElement("div");
+    el.className = "typing";
+    el.id = "typing";
+    el.textContent = "🤖 AI đang trả lời...";
+    chat.appendChild(el);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+function hideTyping() {
+    const el = document.getElementById("typing");
+    if (el) el.remove();
+}
+
+// ======================
+// GỬI CHAT
+// ======================
+async function sendChat() {
+    const message = messageInput.value.trim();
+
+    if (!message && !selectedImage) return;
+    if (busy) return;
+
+    // Nếu có ảnh, gửi ảnh đi giải bài
+    if (selectedImage) {
+        await solveExercise();
+        return;
+    }
+
+    busy = true;
+    sendBtn.disabled = true;
+    solveBtn.disabled = true;
+
+    addMessage("user", message);
+
+    // Lưu lịch sử trước khi gọi API
+    const historyToSend = [...chatHistory];
+
+    chatHistory.push({
+        role: "user",
+        text: message
+    });
+
+    messageInput.value = "";
+
+    showTyping();
+
+    try {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                message: message,
+                history: historyToSend
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || data.status !== "success") {
+            throw new Error(data.message || "Chat bị lỗi.");
+        }
+
+        hideTyping();
+
+        const reply = data.message || "AI chưa trả lời.";
+
+        const bubble = addMessage("ai", reply);
+        addCopyButton(bubble, reply);
+
+        chatHistory.push({
+            role: "model",
+            text: reply
+        });
+
+    } catch (error) {
+        hideTyping();
+        addMessage("ai", "⚠️ " + error.message);
+
+    } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        solveBtn.disabled = false;
+        messageInput.focus();
+    }
+}
+
+// ======================
+// GIẢI BÀI
+// ======================
+async function solveExercise() {
+    const question = messageInput.value.trim();
 
     if (!question && !selectedImage) {
         alert("Hãy nhập đề bài hoặc chọn ảnh nhé!");
         return;
     }
 
-    solveBtn.disabled = true;
-    solveBtn.textContent = "⏳ AI đang đọc và giải bài...";
+    if (busy) return;
 
-    resultSection.hidden = false;
-    answerBox.textContent = "Đang xử lý bài tập...";
+    busy = true;
+    sendBtn.disabled = true;
+    solveBtn.disabled = true;
+
+    let imageData = null;
 
     try {
-        let imageData = null;
-
         if (selectedImage) {
             imageData = await readImage(selectedImage);
         }
+
+        addMessage("user", question || "Hãy giải bài trong ảnh giúp mình.", imageData);
+
+        chatHistory.push({
+            role: "user",
+            text: question || "[Người dùng gửi ảnh bài tập]"
+        });
+
+        messageInput.value = "";
+        removeImage();
+
+        showTyping();
 
         const response = await fetch("/api/solve", {
             method: "POST",
@@ -196,42 +779,131 @@ async function solveQuestion() {
             throw new Error(data.message || "Không thể giải bài.");
         }
 
-        answerBox.textContent = cleanAnswer(data.message);
+        hideTyping();
+
+        const answer = data.message || "AI chưa có lời giải.";
+        const bubble = addMessage("ai", answer);
+        addCopyButton(bubble, answer);
+
+        // Lưu kết quả vào lịch sử để AI nhớ bài vừa giải
+        chatHistory.push({
+            role: "model",
+            text: answer
+        });
 
     } catch (error) {
-        answerBox.textContent =
-            "Có lỗi xảy ra: " + error.message;
+        hideTyping();
+        addMessage("ai", "⚠️ " + error.message);
+
     } finally {
+        busy = false;
+        sendBtn.disabled = false;
         solveBtn.disabled = false;
-        solveBtn.textContent = "✨ Giải bài ngay";
+        messageInput.focus();
     }
 }
 
-solveBtn.addEventListener("click", solveQuestion);
+// ======================
+// CAMERA
+// ======================
+async function openCamera() {
+    cameraModal.classList.add("open");
+    cameraStatus.textContent = "Đang mở camera...";
 
-// Enter để gửi bài
-questionInput.addEventListener("keydown", function(event) {
+    try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: { ideal: "environment" }
+            },
+            audio: false
+        });
+
+        cameraVideo.srcObject = cameraStream;
+        cameraStatus.textContent = "Đưa đề bài vào khung hình rồi bấm Chụp ảnh.";
+
+    } catch (error) {
+        cameraStatus.textContent =
+            "Không mở được camera. Hãy cấp quyền camera cho trình duyệt hoặc sử dụng nút Ảnh.";
+    }
+}
+
+function closeCamera() {
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    cameraVideo.srcObject = null;
+    cameraModal.classList.remove("open");
+}
+
+cameraBtn.addEventListener("click", openCamera);
+closeCameraBtn.addEventListener("click", closeCamera);
+
+captureBtn.addEventListener("click", () => {
+    if (!cameraVideo.videoWidth) {
+        cameraStatus.textContent = "Camera chưa sẵn sàng.";
+        return;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = cameraVideo.videoWidth;
+    canvas.height = cameraVideo.videoHeight;
+
+    const context = canvas.getContext("2d");
+    context.drawImage(cameraVideo, 0, 0);
+
+    canvas.toBlob(blob => {
+        if (!blob) {
+            cameraStatus.textContent = "Không chụp được ảnh.";
+            return;
+        }
+
+        const file = new File([blob], "camera.jpg", {
+            type: "image/jpeg"
+        });
+
+        setImage(file);
+        closeCamera();
+
+        cameraStatus.textContent = "Đã chụp ảnh.";
+    }, "image/jpeg", 0.9);
+});
+
+// ======================
+// NÚT
+// ======================
+sendBtn.addEventListener("click", sendChat);
+solveBtn.addEventListener("click", solveExercise);
+
+messageInput.addEventListener("keydown", event => {
     if (event.key === "Enter" && !event.shiftKey) {
         event.preventDefault();
-
-        if (!solveBtn.disabled) {
-            solveQuestion();
-        }
+        sendChat();
     }
 });
 
-// Sao chép lời giải
-copyBtn.addEventListener("click", async function() {
-    try {
-        await navigator.clipboard.writeText(answerBox.textContent);
-        copyBtn.textContent = "✅ Đã sao chép!";
-    } catch (error) {
-        alert("Không thể sao chép tự động.");
-    }
+// ======================
+// CHAT MỚI
+// ======================
+newChatBtn.addEventListener("click", () => {
+    if (busy) return;
+
+    chatHistory = [];
+
+    chat.innerHTML = `
+        <div class="welcome" id="welcome">
+            <div class="welcome-icon">✨</div>
+            <h2>Xin chào! Mình có thể giúp gì?</h2>
+            <p>Giải bài tập, gửi ảnh, chụp đề hoặc trò chuyện về bất cứ điều gì.</p>
+        </div>
+    `;
+
+    removeImage();
+    messageInput.value = "";
+    messageInput.focus();
 });
 </script>
 
-
 </body>
 </html>
-</CodeBlock>

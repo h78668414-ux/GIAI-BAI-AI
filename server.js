@@ -14,15 +14,19 @@ app.use(cors());
 app.use(express.json({ limit: "15mb" }));
 app.use(express.static(__dirname));
 
-// Kiá»ƒm tra mÃ¡y chá»§
+// ==============================
+// KIỂM TRA SERVER
+// ==============================
 app.get("/api/health", (req, res) => {
     res.json({
         status: "success",
-        message: "MÃ¡y chá»§ Ä‘ang hoáº¡t Ä‘á»™ng!"
+        message: "Máy chủ đang hoạt động!"
     });
 });
 
-// Giáº£i bÃ i báº±ng chá»¯ hoáº·c hÃ¬nh áº£nh
+// ==============================
+// API GIẢI BÀI TẬP
+// ==============================
 app.post("/api/solve", async (req, res) => {
     try {
         const question = (req.body.question || "").trim();
@@ -31,7 +35,7 @@ app.post("/api/solve", async (req, res) => {
         if (!question && !image) {
             return res.status(400).json({
                 status: "error",
-                message: "Báº¡n hÃ£y nháº­p Ä‘á» bÃ i hoáº·c chá»n áº£nh!"
+                message: "Bạn hãy nhập đề bài hoặc chọn ảnh!"
             });
         }
 
@@ -39,43 +43,37 @@ app.post("/api/solve", async (req, res) => {
 
         parts.push({
             text: `
-Báº¡n lÃ  GIAI-BAI-AI, trá»£ lÃ½ há»c táº­p cho há»c sinh lá»›p 1 Ä‘áº¿n lá»›p 12.
+Bạn là GIAI-BAI-AI, trợ lý học tập cho học sinh lớp 1 đến lớp 12.
 
-HÃ£y Ä‘á»c ká»¹ Ä‘á» bÃ i vÃ  giáº£i chÃ­nh xÃ¡c báº±ng tiáº¿ng Viá»‡t.
+Hãy đọc kỹ đề bài và giải chính xác bằng tiếng Việt.
 
-QUY Táº®C:
-- Náº¿u cÃ³ áº£nh, hÃ£y tá»± Ä‘á»c ná»™i dung trong áº£nh.
-- Náº¿u áº£nh cÃ³ nhiá»u cÃ¢u, hÃ£y há»i ngÆ°á»i dÃ¹ng muá»‘n giáº£i cÃ¢u nÃ o náº¿u chÆ°a rÃµ.
-- Giáº£i tá»«ng bÆ°á»›c ngáº¯n gá»n, dá»… hiá»ƒu.
-- LuÃ´n ghi Ä‘Ã¡p Ã¡n cuá»‘i cÃ¹ng.
-- KhÃ´ng sá»­ dá»¥ng LaTeX.
-- KhÃ´ng sá»­ dá»¥ng cÃ¡c kÃ½ hiá»‡u nhÆ° $, \\begin{array}, \\hline, \\phantom.
-- Vá»›i phÃ©p cá»™ng, trá»«, nhÃ¢n, hÃ£y Ä‘áº·t tÃ­nh tháº³ng cá»™t.
-- Äáº·t phÃ©p tÃ­nh trong khá»‘i text.
-- KhÃ´ng Ä‘á»ƒ chá»¯ hoáº·c kÃ½ hiá»‡u chen ngang phÃ©p tÃ­nh.
-- KhÃ´ng tá»± bá»‹a dá»¯ liá»‡u náº¿u áº£nh khÃ´ng Ä‘á»c rÃµ; hÃ£y nÃ³i pháº§n nÃ o chÆ°a rÃµ.
+QUY TẮC:
+- Nếu có ảnh, hãy tự đọc nội dung trong ảnh.
+- Nếu ảnh có nhiều câu, hãy xác định rõ từng câu.
+- Giải từng bước ngắn gọn, dễ hiểu.
+- Luôn ghi đáp án cuối cùng.
+- Không sử dụng LaTeX.
+- Không sử dụng các ký hiệu như \\begin{array}, \\hline, \\phantom.
+- Với phép cộng, trừ, nhân, chia, hãy trình bày dễ nhìn.
+- Đặt phép tính trong khối text nếu cần.
+- Không để chữ chen ngang phép tính.
+- Không tự bịa dữ liệu nếu ảnh không đọc rõ.
+- Nếu đề thiếu dữ kiện, hãy hỏi lại.
 
-VÃ­ dá»¥ Ä‘áº·t tÃ­nh:
-
-\`\`\`text
-  15847
-+   455
--------
-  16302
-\`\`\`
-
-BÃ i táº­p ngÆ°á»i dÃ¹ng nháº­p:
-${question || "HÃ£y Ä‘á»c Ä‘á» bÃ i trong áº£nh vÃ  giáº£i giÃºp em."}
+Đề bài:
+${question || "Hãy đọc đề bài trong ảnh và giải giúp em."}
 `
         });
 
         if (image) {
-            const match = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            const match = image.match(
+                /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/
+            );
 
             if (!match) {
                 return res.status(400).json({
                     status: "error",
-                    message: "áº¢nh khÃ´ng Ä‘Ãºng Ä‘á»‹nh dáº¡ng. HÃ£y chá»n áº£nh JPG hoáº·c PNG."
+                    message: "Ảnh không đúng định dạng JPG hoặc PNG."
                 });
             }
 
@@ -88,7 +86,7 @@ ${question || "HÃ£y Ä‘á»c Ä‘á» bÃ i trong áº£nh vÃ  giá�
         }
 
         const response = await ai.models.generateContent({
-            model: "gemini-3.5-flash-lite",
+            model: "gemini-3.8-flash",
             contents: [
                 {
                     role: "user",
@@ -99,23 +97,110 @@ ${question || "HÃ£y Ä‘á»c Ä‘á» bÃ i trong áº£nh vÃ  giá�
 
         res.json({
             status: "success",
-            message: response.text || "AI chÆ°a táº¡o Ä‘Æ°á»£c cÃ¢u tráº£ lá»i.",
+            message: response.text || "AI chưa tạo được câu trả lời.",
             question: question
         });
 
     } catch (error) {
-        console.error("Lá»—i Gemini:", error);
+        console.error("Lỗi giải bài:", error);
 
         res.status(500).json({
             status: "error",
-            message: "AI Ä‘ang gáº·p lá»—i. HÃ£y thá»­ láº¡i sau nhÃ©!"
+            message: "AI đang gặp lỗi. Hãy thử lại sau nhé!"
         });
     }
 });
 
-app.listen(PORT, () => {
-    console.log(
-        `GIAI-BAI-AI Ä‘ang cháº¡y táº¡i http://localhost:${PORT}`
-    );
+// ==============================
+// API CHAT TỰ DO
+// ==============================
+app.post("/api/chat", async (req, res) => {
+    try {
+        const message = (req.body.message || "").trim();
+        const history = Array.isArray(req.body.history)
+            ? req.body.history
+            : [];
+
+        if (!message) {
+            return res.status(400).json({
+                status: "error",
+                message: "Bạn chưa nhập tin nhắn!"
+            });
+        }
+
+        // Lọc lịch sử hợp lệ
+        const validHistory = history
+            .filter(item =>
+                (item.role === "user" || item.role === "model") &&
+                typeof item.text === "string"
+            )
+            .slice(-20)
+            .map(item => ({
+                role: item.role,
+                parts: [
+                    {
+                        text: item.text.slice(0, 10000)
+                    }
+                ]
+            }));
+
+        // Thêm tin nhắn hiện tại
+        validHistory.push({
+            role: "user",
+            parts: [
+                {
+                    text: message
+                }
+            ]
+        });
+
+        const response = await ai.models.generateContent({
+            model: "gemini-3.8-flash",
+            contents: validHistory,
+            config: {
+                systemInstruction: `
+Bạn là AI trò chuyện của GIAI-BAI-AI.
+
+PHONG CÁCH:
+- Nói chuyện tự nhiên bằng tiếng Việt.
+- Thân thiện, gần gũi, không quá máy móc.
+- Trả lời như đang nhắn tin bình thường.
+- Không cần câu nào cũng dài.
+- Không phải lúc nào cũng nghiêm túc.
+- Có thể nói chuyện về game, bóng đá, phim,
+  âm nhạc, cuộc sống, công nghệ và nhiều chủ đề khác.
+- Không ép người dùng phải học bài.
+- Biết hỏi lại khi chưa hiểu.
+- Có thể hài hước đúng lúc.
+- Dựa vào lịch sử trò chuyện để giữ ngữ cảnh.
+- Nếu người dùng vừa giải bài xong rồi chuyển chủ đề,
+  hãy tiếp tục nói chuyện bình thường.
+- Không lặp lại lời chào ở mỗi tin nhắn.
+- Không tự nhận mình là con người.
+`
+            }
+        });
+
+        res.json({
+            status: "success",
+            message: response.text || "AI chưa trả lời được."
+        });
+
+    } catch (error) {
+        console.error("Lỗi Chat AI:", error);
+
+        res.status(500).json({
+            status: "error",
+            message: "Chat AI đang gặp lỗi. Thử gửi lại nhé!"
+        });
+    }
 });
 
+// ==============================
+// KHỞI ĐỘNG SERVER
+// ==============================
+app.listen(PORT, () => {
+    console.log(
+        `GIAI-BAI-AI đang chạy tại http://localhost:${PORT}`
+    );
+});
