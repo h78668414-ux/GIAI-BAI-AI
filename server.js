@@ -6,7 +6,6 @@ const { GoogleGenAI } = require("@google/genai");
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Model chính và model dự phòng
 const MODELS = [
     "gemini-3.8-flash",
     "gemini-3.5-flash-lite"
@@ -20,9 +19,6 @@ app.use(cors());
 app.use(express.json({ limit: "15mb" }));
 app.use(express.static(__dirname));
 
-// ==============================
-// GỌI GEMINI + TỰ ĐỘNG ĐỔI MODEL
-// ==============================
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
@@ -52,9 +48,6 @@ async function callGemini(request) {
 
     for (let i = 0; i < MODELS.length; i++) {
         const model = MODELS[i];
-
-        // Model chính được thử lại 1 lần.
-        // Model dự phòng chỉ thử 1 lần.
         const attempts = i === 0 ? 2 : 1;
 
         for (let attempt = 1; attempt <= attempts; attempt++) {
@@ -101,25 +94,20 @@ async function callGemini(request) {
                 }
 
                 if (attempt < attempts) {
-                    console.log("Đang thử lại sau 1.5 giây...");
                     await sleep(1500);
                 }
             }
         }
 
         if (i < MODELS.length - 1) {
-            console.log(
-                `Đang chuyển sang model dự phòng: ${MODELS[i + 1]}`
-            );
+            console.log(`Chuyển sang model: ${MODELS[i + 1]}`);
         }
     }
 
     throw lastError;
 }
 
-// ==============================
 // KIỂM TRA SERVER
-// ==============================
 app.get("/api/health", (req, res) => {
     res.json({
         status: "success",
@@ -127,9 +115,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// ==============================
 // GIẢI BÀI TẬP
-// ==============================
 app.post("/api/solve", async (req, res) => {
     try {
         const question = (req.body.question || "").trim();
@@ -148,7 +134,7 @@ Bạn là GIAI-BAI-AI, trợ lý học tập cho học sinh lớp 1 đến lớp
 
 Hãy giải bài bằng tiếng Việt, chính xác và dễ hiểu.
 
-QUY TẮC:
+QUY TẮC GIẢI BÀI:
 - Đọc kỹ đề bài và ảnh nếu có.
 - Giải từng bước ngắn gọn.
 - Ghi đáp án cuối cùng.
@@ -156,6 +142,34 @@ QUY TẮC:
 - Trình bày phép tính dễ nhìn.
 - Không tự bịa dữ liệu nếu ảnh không rõ.
 - Nếu thiếu dữ kiện, hãy hỏi lại.
+
+QUY TẮC VẼ HÌNH TOÁN HỌC:
+- Tự xác định bài có cần hình minh họa hay không.
+- Với hình học, hãy vẽ hình phù hợp: tam giác, đường tròn,
+  góc, đường cao, đường trung tuyến, đoạn thẳng...
+- Với bài đồ thị, hãy vẽ hệ trục tọa độ và đồ thị phù hợp.
+- Ghi rõ tên điểm, tên cạnh, góc và các ký hiệu cần thiết.
+- Hình phải đúng với dữ kiện đề bài.
+- Không vẽ nếu bài không cần hình.
+
+ĐỊNH DẠNG HÌNH:
+Nếu cần hình, hãy đặt mã SVG trong một khối code riêng
+có nhãn svg, ví dụ:
+
+\`\`\`svg
+<svg viewBox="0 0 400 280" xmlns="http://www.w3.org/2000/svg">
+  <!-- Hình minh họa -->
+</svg>
+\`\`\`
+
+YÊU CẦU SVG:
+- Chỉ sử dụng SVG cơ bản: line, circle, rect, path,
+  polygon, polyline, text và g.
+- Có viewBox rõ ràng.
+- Không dùng JavaScript, không dùng thẻ script.
+- Không dùng foreignObject, iframe hoặc nội dung bên ngoài.
+- Hình phải có kích thước và nhãn dễ đọc.
+- Không đặt mã SVG bên ngoài khối code svg.
 
 Đề bài:
 ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
@@ -205,9 +219,7 @@ ${question || "Hãy đọc đề trong ảnh và giải giúp em."}
     }
 });
 
-// ==============================
 // CHAT TỰ NHIÊN
-// ==============================
 app.post("/api/chat", async (req, res) => {
     try {
         const message = (req.body.message || "").trim();
@@ -277,9 +289,7 @@ Không tự nhận mình là con người.
     }
 });
 
-// ==============================
 // KHỞI ĐỘNG
-// ==============================
 app.listen(PORT, () => {
     console.log(
         `GIAI-BAI-AI đang chạy tại http://localhost:${PORT}`

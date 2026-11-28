@@ -176,7 +176,6 @@ button:disabled {
 .message.user .bubble {
     background: linear-gradient(135deg, #5542b5, #375fbd);
     border: none;
-    line-height: 1.8;
 }
 
 .answer-content {
@@ -193,6 +192,26 @@ button:disabled {
     display: block;
     margin-bottom: 10px;
     object-fit: contain;
+}
+
+/* HÌNH MINH HỌA */
+
+.diagram {
+    width: 100%;
+    margin: 17px 0;
+    padding: 12px;
+    background: #fff;
+    border-radius: 13px;
+    overflow: auto;
+    text-align: center;
+}
+
+.diagram svg {
+    display: block;
+    width: 100%;
+    max-width: 550px;
+    height: auto;
+    margin: auto;
 }
 
 .bubble-actions {
@@ -498,13 +517,11 @@ button:disabled {
     </header>
 
     <main class="chat" id="chat">
-
         <div class="welcome" id="welcome">
             <div class="welcome-icon">✨</div>
             <h2>Xin chào! Mình có thể giúp gì?</h2>
             <p>Giải bài tập, gửi ảnh, chụp đề hoặc trò chuyện về bất cứ điều gì.</p>
         </div>
-
     </main>
 
     <section class="composer-wrap">
@@ -523,18 +540,9 @@ button:disabled {
         <div class="toolbar">
 
             <div class="tools">
-
-                <button class="tool-btn" id="imageBtn">
-                    🖼️ Ảnh
-                </button>
-
-                <button class="tool-btn" id="cameraBtn">
-                    📷 Camera
-                </button>
-
-                <button class="solve-btn" id="solveBtn">
-                    ✨ Giải bài
-                </button>
+                <button class="tool-btn" id="imageBtn">🖼️ Ảnh</button>
+                <button class="tool-btn" id="cameraBtn">📷 Camera</button>
+                <button class="solve-btn" id="solveBtn">✨ Giải bài</button>
 
                 <input
                     type="file"
@@ -542,13 +550,10 @@ button:disabled {
                     accept="image/*"
                     hidden
                 >
-
             </div>
 
             <div class="send-tools">
-                <button class="send-btn" id="sendBtn">
-                    Gửi ➤
-                </button>
+                <button class="send-btn" id="sendBtn">Gửi ➤</button>
             </div>
 
         </div>
@@ -560,11 +565,8 @@ button:disabled {
 
 </div>
 
-<!-- CAMERA -->
-
 <div class="modal" id="cameraModal">
     <div class="camera-box">
-
         <h3>📷 Chụp ảnh bài tập</h3>
 
         <video id="cameraVideo" autoplay playsinline></video>
@@ -574,15 +576,9 @@ button:disabled {
         </p>
 
         <div class="camera-actions">
-            <button class="solve-btn" id="captureBtn">
-                📸 Chụp ảnh
-            </button>
-
-            <button class="tool-btn" id="closeCameraBtn">
-                Đóng
-            </button>
+            <button class="solve-btn" id="captureBtn">📸 Chụp ảnh</button>
+            <button class="tool-btn" id="closeCameraBtn">Đóng</button>
         </div>
-
     </div>
 </div>
 
@@ -627,7 +623,76 @@ function cleanAIText(text) {
 }
 
 // ======================
-// ĐỌC PHẢN HỒI API AN TOÀN
+// HIỂN THỊ HÌNH SVG
+// ======================
+
+function addAIAnswer(bubble, rawText) {
+    const text = String(rawText || "");
+    const svgRegex = /```svg\s*([\s\S]*?)```/gi;
+
+    let lastIndex = 0;
+    let match;
+
+    while ((match = svgRegex.exec(text)) !== null) {
+        const before = text.slice(lastIndex, match.index);
+
+        if (before.trim()) {
+            const textNode = document.createElement("div");
+            textNode.className = "answer-content";
+            textNode.textContent = cleanAIText(before);
+            bubble.appendChild(textNode);
+        }
+
+        const svgCode = match[1].trim();
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(
+            svgCode,
+            "image/svg+xml"
+        );
+
+        const svg = doc.documentElement;
+
+        const valid =
+            svg &&
+            svg.localName === "svg" &&
+            !doc.querySelector("parsererror") &&
+            !/<\s*(script|foreignObject|iframe|object|embed)\b/i.test(svgCode) &&
+            !/\bon\w+\s*=/i.test(svgCode) &&
+            !/\b(?:href|src)\s*=/i.test(svgCode);
+
+        if (valid) {
+            const wrapper = document.createElement("div");
+            wrapper.className = "diagram";
+
+            const cleanSvg = document.importNode(svg, true);
+            cleanSvg.style.maxWidth = "100%";
+            cleanSvg.style.height = "auto";
+
+            wrapper.appendChild(cleanSvg);
+            bubble.appendChild(wrapper);
+        } else {
+            const warning = document.createElement("div");
+            warning.textContent = "Không thể hiển thị hình minh họa này.";
+            warning.style.color = "#ffb4b4";
+            bubble.appendChild(warning);
+        }
+
+        lastIndex = svgRegex.lastIndex;
+    }
+
+    const remaining = text.slice(lastIndex);
+
+    if (remaining.trim()) {
+        const textNode = document.createElement("div");
+        textNode.className = "answer-content";
+        textNode.textContent = cleanAIText(remaining);
+        bubble.appendChild(textNode);
+    }
+}
+
+// ======================
+// ĐỌC PHẢN HỒI API
 // ======================
 
 async function readAPIResponse(response) {
@@ -636,7 +701,6 @@ async function readAPIResponse(response) {
 
     if (!contentType.includes("application/json")) {
         console.error("API không trả về JSON:", rawText);
-
         throw new Error(
             "Máy chủ đang trả về trang HTML thay vì dữ liệu. Hãy kiểm tra Render và đường dẫn API."
         );
@@ -665,9 +729,7 @@ imageBtn.addEventListener("click", () => imageInput.click());
 
 imageInput.addEventListener("change", () => {
     const file = imageInput.files[0];
-    if (!file) return;
-
-    setImage(file);
+    if (file) setImage(file);
 });
 
 function setImage(file) {
@@ -727,10 +789,7 @@ function readImage(file) {
 
 function addMessage(role, text, imageData = null) {
     const welcome = document.getElementById("welcome");
-
-    if (welcome) {
-        welcome.remove();
-    }
+    if (welcome) welcome.remove();
 
     const row = document.createElement("div");
     row.className = "message " + (role === "user" ? "user" : "ai");
@@ -750,16 +809,13 @@ function addMessage(role, text, imageData = null) {
     }
 
     if (text) {
-        const textNode = document.createElement("div");
-
         if (role === "ai") {
-            textNode.className = "answer-content";
-            textNode.textContent = cleanAIText(text);
+            addAIAnswer(bubble, text);
         } else {
+            const textNode = document.createElement("div");
             textNode.textContent = text;
+            bubble.appendChild(textNode);
         }
-
-        bubble.appendChild(textNode);
     }
 
     row.appendChild(avatar);
@@ -772,7 +828,7 @@ function addMessage(role, text, imageData = null) {
 }
 
 // ======================
-// NÚT SAO CHÉP
+// SAO CHÉP
 // ======================
 
 function addCopyButton(bubble, text) {
@@ -784,10 +840,7 @@ function addCopyButton(bubble, text) {
 
     button.addEventListener("click", async () => {
         try {
-            await navigator.clipboard.writeText(
-                cleanAIText(text)
-            );
-
+            await navigator.clipboard.writeText(cleanAIText(text));
             button.textContent = "✅ Đã sao chép";
         } catch {
             button.textContent = "Không sao chép được";
@@ -816,15 +869,8 @@ function showTyping() {
 
 function hideTyping() {
     const el = document.getElementById("typing");
-
-    if (el) {
-        el.remove();
-    }
+    if (el) el.remove();
 }
-
-// ======================
-// TRẠNG THÁI NÚT
-// ======================
 
 function setBusy(value) {
     busy = value;
@@ -848,7 +894,6 @@ async function sendChat() {
     }
 
     setBusy(true);
-
     addMessage("user", message);
 
     const historyToSend = [...chatHistory];
@@ -859,7 +904,6 @@ async function sendChat() {
     });
 
     messageInput.value = "";
-
     showTyping();
 
     try {
@@ -869,17 +913,15 @@ async function sendChat() {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                message: message,
+                message,
                 history: historyToSend
             })
         });
 
         const data = await readAPIResponse(response);
-
         hideTyping();
 
         const reply = data.message || "AI chưa trả lời.";
-
         const bubble = addMessage("ai", reply);
 
         addCopyButton(bubble, reply);
@@ -891,9 +933,7 @@ async function sendChat() {
 
     } catch (error) {
         hideTyping();
-
         console.error("Lỗi chat:", error);
-
         addMessage("ai", "⚠️ " + error.message);
 
     } finally {
@@ -937,9 +977,7 @@ async function solveExercise() {
         });
 
         messageInput.value = "";
-
         removeImage();
-
         showTyping();
 
         const response = await fetch("/api/solve", {
@@ -948,17 +986,15 @@ async function solveExercise() {
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
-                question: question,
+                question,
                 image: imageData
             })
         });
 
         const data = await readAPIResponse(response);
-
         hideTyping();
 
         const answer = data.message || "AI chưa có lời giải.";
-
         const bubble = addMessage("ai", answer);
 
         addCopyButton(bubble, answer);
@@ -970,9 +1006,7 @@ async function solveExercise() {
 
     } catch (error) {
         hideTyping();
-
         console.error("Lỗi giải bài:", error);
-
         addMessage("ai", "⚠️ " + error.message);
 
     } finally {
@@ -1005,13 +1039,12 @@ async function openCamera() {
         });
 
         cameraVideo.srcObject = cameraStream;
-
         cameraStatus.textContent =
             "Đưa đề bài vào khung hình rồi bấm Chụp ảnh.";
 
-    } catch (error) {
+    } catch {
         cameraStatus.textContent =
-            "Không mở được camera. Hãy cấp quyền camera cho trình duyệt hoặc sử dụng nút Ảnh.";
+            "Không mở được camera. Hãy cấp quyền camera hoặc sử dụng nút Ảnh.";
     }
 }
 
@@ -1026,7 +1059,6 @@ function closeCamera() {
 }
 
 cameraBtn.addEventListener("click", openCamera);
-
 closeCameraBtn.addEventListener("click", closeCamera);
 
 captureBtn.addEventListener("click", () => {
@@ -1036,13 +1068,10 @@ captureBtn.addEventListener("click", () => {
     }
 
     const canvas = document.createElement("canvas");
-
     canvas.width = cameraVideo.videoWidth;
     canvas.height = cameraVideo.videoHeight;
 
-    const context = canvas.getContext("2d");
-
-    context.drawImage(
+    canvas.getContext("2d").drawImage(
         cameraVideo,
         0,
         0,
@@ -1056,15 +1085,11 @@ captureBtn.addEventListener("click", () => {
             return;
         }
 
-        const file = new File(
-            [blob],
-            "camera.jpg",
-            { type: "image/jpeg" }
-        );
+        setImage(new File([blob], "camera.jpg", {
+            type: "image/jpeg"
+        }));
 
-        setImage(file);
         closeCamera();
-
     }, "image/jpeg", 0.9);
 });
 
@@ -1073,7 +1098,6 @@ captureBtn.addEventListener("click", () => {
 // ======================
 
 sendBtn.addEventListener("click", sendChat);
-
 solveBtn.addEventListener("click", solveExercise);
 
 messageInput.addEventListener("keydown", event => {
@@ -1101,13 +1125,12 @@ newChatBtn.addEventListener("click", () => {
     `;
 
     removeImage();
-
     messageInput.value = "";
     messageInput.focus();
 });
 
 // ======================
-// DỌN CAMERA KHI RỜI TRANG
+// DỌN CAMERA
 // ======================
 
 window.addEventListener("beforeunload", () => {
@@ -1115,7 +1138,6 @@ window.addEventListener("beforeunload", () => {
         cameraStream.getTracks().forEach(track => track.stop());
     }
 });
-
 </script>
 
 </body>
