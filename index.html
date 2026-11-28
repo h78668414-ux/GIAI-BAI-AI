@@ -6,7 +6,6 @@
 <meta name="theme-color" content="#0b1020">
 <title>GIAI-BAI-AI</title>
 
-<!-- CẤU HÌNH MATHJAX -->
 <script>
 window.MathJax = {
     tex: {
@@ -15,25 +14,18 @@ window.MathJax = {
         processEscapes: true
     },
     options: {
-        skipHtmlTags: [
-            'script', 'noscript', 'style',
-            'textarea', 'pre', 'code'
-        ]
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
     },
-    startup: {
-        typeset: false
-    }
+    startup: { typeset: false }
 };
 </script>
 
-<!-- TẢI MATHJAX -->
 <script>
 (function () {
     const sources = [
         "https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js",
         "https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-chtml.js"
     ];
-
     let index = 0;
 
     function loadMathJax() {
@@ -45,18 +37,12 @@ window.MathJax = {
         const script = document.createElement("script");
         script.src = sources[index];
         script.async = true;
-
-        script.onload = () => {
-            console.log("MathJax đã tải thành công.");
-        };
-
+        script.onload = () => console.log("MathJax đã tải.");
         script.onerror = () => {
-            console.warn("Không tải được MathJax, thử CDN khác...");
             script.remove();
             index++;
             loadMathJax();
         };
-
         document.head.appendChild(script);
     }
 
@@ -72,6 +58,7 @@ window.MathJax = {
 }
 
 :root {
+    color-scheme: dark;
     --bg: #0b1020;
     --panel: #131b2e;
     --panel2: #1a2540;
@@ -80,6 +67,26 @@ window.MathJax = {
     --primary: #8065ff;
     --primary2: #438cff;
     --border: rgba(255,255,255,.09);
+    --input-placeholder: #8190aa;
+    --user-avatar: #334b82;
+    --copy-text: #b9c8ff;
+    --copy-hover: rgba(255,255,255,.08);
+    --theme-color: #0b1020;
+}
+
+body.light {
+    color-scheme: light;
+    --bg: #f2f5fc;
+    --panel: #ffffff;
+    --panel2: #e6ebf5;
+    --text: #172033;
+    --muted: #66738a;
+    --border: rgba(20,35,65,.13);
+    --input-placeholder: #8995a8;
+    --user-avatar: #dce6ff;
+    --copy-text: #465da0;
+    --copy-hover: rgba(40,60,100,.08);
+    --theme-color: #f2f5fc;
 }
 
 body {
@@ -88,6 +95,7 @@ body {
     color: var(--text);
     min-height: 100vh;
     font-size: 16px;
+    transition: background .25s, color .25s;
 }
 
 button {
@@ -150,11 +158,21 @@ button:disabled {
     margin-top: 5px;
 }
 
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .header-actions button {
     background: var(--panel2);
     color: var(--text);
     padding: 11px 14px;
     border-radius: 10px;
+}
+
+.header-actions button:hover {
+    filter: brightness(1.12);
 }
 
 .chat {
@@ -210,7 +228,7 @@ button:disabled {
 
 .message.user .avatar {
     order: 2;
-    background: #334b82;
+    background: var(--user-avatar);
 }
 
 .bubble {
@@ -229,6 +247,7 @@ button:disabled {
 .message.user .bubble {
     background: linear-gradient(135deg, #5542b5, #375fbd);
     border: none;
+    color: #fff;
 }
 
 .answer-content {
@@ -263,6 +282,7 @@ button:disabled {
     margin: 17px 0;
     padding: 12px;
     background: #fff;
+    color: #111;
     border-radius: 13px;
     overflow: auto;
     text-align: center;
@@ -284,13 +304,13 @@ button:disabled {
 
 .bubble-actions button {
     background: transparent;
-    color: #b9c8ff;
+    color: var(--copy-text);
     padding: 7px 10px;
     border-radius: 8px;
 }
 
 .bubble-actions button:hover {
-    background: rgba(255,255,255,.08);
+    background: var(--copy-hover);
 }
 
 .typing {
@@ -305,6 +325,7 @@ button:disabled {
     border-radius: 20px;
     padding: 14px;
     margin-bottom: 8px;
+    transition: background .25s;
 }
 
 .preview {
@@ -348,7 +369,7 @@ button:disabled {
 }
 
 #messageInput::placeholder {
-    color: #8190aa;
+    color: var(--input-placeholder);
 }
 
 .toolbar {
@@ -360,8 +381,7 @@ button:disabled {
     margin-top: 10px;
 }
 
-.tools,
-.send-tools {
+.tools, .send-tools {
     display: flex;
     gap: 8px;
     flex-wrap: wrap;
@@ -375,7 +395,7 @@ button:disabled {
 }
 
 .tool-btn:hover {
-    filter: brightness(1.2);
+    filter: brightness(1.12);
 }
 
 .solve-btn {
@@ -418,6 +438,7 @@ button:disabled {
 .camera-box {
     width: min(600px, 100%);
     background: var(--panel);
+    color: var(--text);
     border: 1px solid var(--border);
     padding: 17px;
     border-radius: 18px;
@@ -479,9 +500,13 @@ button:disabled {
         font-size: 11px;
     }
 
+    .header-actions {
+        gap: 5px;
+    }
+
     .header-actions button {
-        padding: 9px;
-        font-size: 12px;
+        padding: 9px 7px;
+        font-size: 11px;
     }
 
     .chat {
@@ -531,13 +556,11 @@ button:disabled {
         align-items: stretch;
     }
 
-    .tools,
-    .send-tools {
+    .tools, .send-tools {
         width: 100%;
     }
 
-    .tool-btn,
-    .solve-btn {
+    .tool-btn, .solve-btn {
         flex: 1;
         padding: 11px 7px;
         font-size: 12px;
@@ -569,7 +592,8 @@ button:disabled {
     </div>
 
     <div class="header-actions">
-        <button id="newChatBtn">＋ Chat mới</button>
+        <button id="themeBtn" type="button">☀️ Chế độ sáng</button>
+        <button id="newChatBtn" type="button">＋ Chat mới</button>
     </div>
 </header>
 
@@ -585,7 +609,7 @@ button:disabled {
 
     <div class="preview" id="preview">
         <img id="previewImg" alt="Ảnh đã chọn">
-        <button class="remove-preview" id="removeImageBtn">×</button>
+        <button class="remove-preview" id="removeImageBtn" type="button">×</button>
     </div>
 
     <textarea
@@ -595,18 +619,16 @@ button:disabled {
     ></textarea>
 
     <div class="toolbar">
-
         <div class="tools">
-            <button class="tool-btn" id="imageBtn">🖼️ Ảnh</button>
-            <button class="tool-btn" id="cameraBtn">📷 Camera</button>
-            <button class="solve-btn" id="solveBtn">✨ Giải bài</button>
+            <button class="tool-btn" id="imageBtn" type="button">🖼️ Ảnh</button>
+            <button class="tool-btn" id="cameraBtn" type="button">📷 Camera</button>
+            <button class="solve-btn" id="solveBtn" type="button">✨ Giải bài</button>
             <input type="file" id="imageInput" accept="image/*" hidden>
         </div>
 
         <div class="send-tools">
-            <button class="send-btn" id="sendBtn">Gửi ➤</button>
+            <button class="send-btn" id="sendBtn" type="button">Gửi ➤</button>
         </div>
-
     </div>
 </section>
 
@@ -619,16 +641,13 @@ button:disabled {
 <div class="modal" id="cameraModal">
     <div class="camera-box">
         <h3>📷 Chụp ảnh bài tập</h3>
-
         <video id="cameraVideo" autoplay playsinline></video>
-
         <p class="camera-status" id="cameraStatus">
             Cho phép trình duyệt truy cập camera nếu được hỏi.
         </p>
-
         <div class="camera-actions">
-            <button class="solve-btn" id="captureBtn">📸 Chụp ảnh</button>
-            <button class="tool-btn" id="closeCameraBtn">Đóng</button>
+            <button class="solve-btn" id="captureBtn" type="button">📸 Chụp ảnh</button>
+            <button class="tool-btn" id="closeCameraBtn" type="button">Đóng</button>
         </div>
     </div>
 </div>
@@ -651,6 +670,44 @@ let selectedImage = null;
 let cameraStream = null;
 let chatHistory = [];
 let busy = false;
+
+// CHẾ ĐỘ SÁNG / TỐI
+const themeBtn = $("themeBtn");
+
+function updateThemeButton() {
+    const isLight = document.body.classList.contains("light");
+    themeBtn.textContent = isLight ? "🌙 Chế độ tối" : "☀️ Chế độ sáng";
+}
+
+function setTheme(theme) {
+    const isLight = theme === "light";
+    document.body.classList.toggle("light", isLight);
+
+    try {
+        localStorage.setItem("giaiBaiTheme", isLight ? "light" : "dark");
+    } catch (error) {
+        console.warn("Không lưu được chế độ giao diện:", error);
+    }
+
+    document.querySelector('meta[name="theme-color"]')
+        .setAttribute("content", isLight ? "#f2f5fc" : "#0b1020");
+
+    updateThemeButton();
+}
+
+let savedTheme = "dark";
+try {
+    savedTheme = localStorage.getItem("giaiBaiTheme") || "dark";
+} catch (error) {
+    console.warn("Không đọc được chế độ giao diện:", error);
+}
+
+setTheme(savedTheme === "light" ? "light" : "dark");
+
+themeBtn.addEventListener("click", () => {
+    const isLight = document.body.classList.contains("light");
+    setTheme(isLight ? "dark" : "light");
+});
 
 // LÀM SẠCH VĂN BẢN
 function cleanAIText(text) {
@@ -695,11 +752,9 @@ function addAIAnswer(bubble, rawText) {
         if (valid) {
             const wrapper = document.createElement("div");
             wrapper.className = "diagram";
-
             const cleanSvg = document.importNode(svg, true);
             cleanSvg.style.maxWidth = "100%";
             cleanSvg.style.height = "auto";
-
             wrapper.appendChild(cleanSvg);
             bubble.appendChild(wrapper);
         } else {
@@ -721,7 +776,7 @@ function addAIAnswer(bubble, rawText) {
     }
 }
 
-// CHỜ MATHJAX VÀ HIỂN THỊ CÔNG THỨC
+// HIỂN THỊ CÔNG THỨC TOÁN
 async function renderMath(bubble) {
     try {
         if (!window.MathJax) {
@@ -737,13 +792,8 @@ async function renderMath(bubble) {
             if (window.MathJax.typesetClear) {
                 window.MathJax.typesetClear([bubble]);
             }
-
             await window.MathJax.typesetPromise([bubble]);
-            console.log("Đã xử lý công thức toán.");
-        } else {
-            console.error("MathJax chưa sẵn sàng.");
         }
-
     } catch (error) {
         console.error("Lỗi MathJax:", error);
     }
@@ -821,10 +871,8 @@ $("removeImageBtn").addEventListener("click", removeImage);
 function readImage(file) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
-
         reader.onload = () => resolve(reader.result);
         reader.onerror = () => reject(new Error("Không đọc được ảnh!"));
-
         reader.readAsDataURL(file);
     });
 }
@@ -864,12 +912,9 @@ function addMessage(role, text, imageData = null) {
     row.appendChild(avatar);
     row.appendChild(bubble);
     chat.appendChild(row);
-
     chat.scrollTop = chat.scrollHeight;
 
-    if (role === "ai") {
-        renderMath(bubble);
-    }
+    if (role === "ai") renderMath(bubble);
 
     return bubble;
 }
@@ -898,12 +943,10 @@ function addCopyButton(bubble, text) {
 // HIỂN THỊ ĐANG TRẢ LỜI
 function showTyping() {
     hideTyping();
-
     const el = document.createElement("div");
     el.className = "typing";
     el.id = "typing";
     el.textContent = "🤖 AI đang trả lời...";
-
     chat.appendChild(el);
     chat.scrollTop = chat.scrollHeight;
 }
@@ -933,15 +976,10 @@ async function sendChat() {
     }
 
     setBusy(true);
-
     addMessage("user", message);
 
     const historyToSend = [...chatHistory];
-
-    chatHistory.push({
-        role: "user",
-        text: message
-    });
+    chatHistory.push({ role: "user", text: message });
 
     messageInput.value = "";
     showTyping();
@@ -949,9 +987,7 @@ async function sendChat() {
     try {
         const response = await fetch("/api/chat", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 message,
                 history: historyToSend
@@ -959,18 +995,13 @@ async function sendChat() {
         });
 
         const data = await readAPIResponse(response);
-
         hideTyping();
 
         const reply = data.message || "AI chưa trả lời.";
         const bubble = addMessage("ai", reply);
-
         addCopyButton(bubble, reply);
 
-        chatHistory.push({
-            role: "model",
-            text: reply
-        });
+        chatHistory.push({ role: "model", text: reply });
 
     } catch (error) {
         hideTyping();
@@ -993,7 +1024,6 @@ async function solveExercise() {
     }
 
     if (busy) return;
-
     setBusy(true);
 
     try {
@@ -1020,9 +1050,7 @@ async function solveExercise() {
 
         const response = await fetch("/api/solve", {
             method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 question,
                 image: imageData
@@ -1030,18 +1058,13 @@ async function solveExercise() {
         });
 
         const data = await readAPIResponse(response);
-
         hideTyping();
 
         const answer = data.message || "AI chưa có lời giải.";
         const bubble = addMessage("ai", answer);
-
         addCopyButton(bubble, answer);
 
-        chatHistory.push({
-            role: "model",
-            text: answer
-        });
+        chatHistory.push({ role: "model", text: answer });
 
     } catch (error) {
         hideTyping();
@@ -1068,16 +1091,11 @@ async function openCamera() {
 
     try {
         cameraStream = await navigator.mediaDevices.getUserMedia({
-            video: {
-                facingMode: {
-                    ideal: "environment"
-                }
-            },
+            video: { facingMode: { ideal: "environment" } },
             audio: false
         });
 
         cameraVideo.srcObject = cameraStream;
-
         cameraStatus.textContent =
             "Đưa đề bài vào khung hình rồi bấm Chụp ảnh.";
 
@@ -1109,16 +1127,11 @@ $("captureBtn").addEventListener("click", () => {
     }
 
     const canvas = document.createElement("canvas");
-
     canvas.width = cameraVideo.videoWidth;
     canvas.height = cameraVideo.videoHeight;
 
     canvas.getContext("2d").drawImage(
-        cameraVideo,
-        0,
-        0,
-        canvas.width,
-        canvas.height
+        cameraVideo, 0, 0, canvas.width, canvas.height
     );
 
     canvas.toBlob(blob => {
@@ -1127,14 +1140,11 @@ $("captureBtn").addEventListener("click", () => {
             return;
         }
 
-        setImage(
-            new File([blob], "camera.jpg", {
-                type: "image/jpeg"
-            })
-        );
+        setImage(new File([blob], "camera.jpg", {
+            type: "image/jpeg"
+        }));
 
         closeCamera();
-
     }, "image/jpeg", 0.9);
 });
 
